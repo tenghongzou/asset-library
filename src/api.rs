@@ -90,6 +90,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/assets", get(list))
         .route("/assets/ids", get(list_ids))
         .route("/assets/batch", post(batch))
+        .route("/assets/tags", post(tags_of))
         .route("/assets/forget", post(forget))
         .route("/assets/retry", post(retry))
         .route("/assets/{id}", get(detail))
@@ -266,6 +267,9 @@ async fn add_source(State(app): Ctx, Json(b): Json<NewSource>) -> Reply {
         }
         // components() 會去掉多餘的分隔符號
         let root: PathBuf = std::path::absolute(&raw)?.components().collect();
+        if root.is_file() {
+            return Err(bad("只能加入資料夾，請改用檔案所在的資料夾"));
+        }
         if !root.is_dir() {
             return Err(bad("找不到這個資料夾"));
         }
@@ -531,7 +535,14 @@ async fn batch(State(app): Ctx, Json(b): Json<Batch>) -> Reply {
             if let Some(k) = b.remove_from {
                 c.execute("DELETE FROM collection_items WHERE collection_id = ?2 AND asset_id IN (SELECT value FROM json_each(?1))", params![ids, k])?;
             }
+            // 回傳原本的評分（評分 → 素材），讓介面可以復原
+            let mut before = std::collections::BTreeMap::<i64, Vec<i64>>::new();
             if let Some(r) = b.rating {
+                let old = c
+                    .prepare("SELECT rating, id FROM assets WHERE rating <> ?2 AND id IN (SELECT value FROM json_each(?1))")?
+                    .query_map(params![ids, r], |row| Ok((row.get(0)?, row.get(1)?)))?
+                    .collect::<rusqlite::Result<Vec<(i64, i64)>>>()?;
+                old.into_iter().for_each(|(rating, id)| before.entry(rating).or_default().push(id));
                 c.execute("UPDATE assets SET rating = ?2 WHERE id IN (SELECT value FROM json_each(?1))", params![ids, r])?;
             }
             for (col, v) in [("note", &b.note), ("author", &b.author), ("origin_url", &b.origin_url), ("license", &b.license)] {
@@ -545,7 +556,7 @@ async fn batch(State(app): Ctx, Json(b): Json<Batch>) -> Reply {
             if !b.add_tags.is_empty() || !b.remove_tags.is_empty() || b.note.is_some() || b.author.is_some() {
                 b.ids.iter().try_for_each(|id| assets::reindex(c, *id))?;
             }
-            Ok(Json(json!({ "ok": true })))
+            Ok(Json(json!({ "ok": true, "ratings_before": before })))
         })
     })
     .await
@@ -554,6 +565,22 @@ async fn batch(State(app): Ctx, Json(b): Json<Batch>) -> Reply {
 #[derive(Deserialize)]
 struct Ids {
     ids: Vec<i64>,
+}
+
+/// 這些素材用到的標籤，以及各有幾個素材使用。
+async fn tags_of(State(app): Ctx, Json(b): Json<Ids>) -> Reply {
+    blocking(&app, move |a| {
+        a.db.read(|c| {
+            Ok(Json(Value::Array(query_json(
+                c,
+                "SELECT t.id, t.name, count(*) FROM asset_tags x JOIN tags t ON t.id = x.tag_id
+                 WHERE x.asset_id IN (SELECT value FROM json_each(?)) GROUP BY t.id ORDER BY 3 DESC, t.name",
+                vec![id_list(&b.ids).into()],
+                &["id", "name", "count"],
+            )?)))
+        })
+    })
+    .await
 }
 
 /// 移除「找不到檔案」的紀錄。還存在的檔案不受影響。
@@ -670,16 +697,26 @@ fn tagged(c: &Transaction, tag: i64) -> anyhow::Result<Vec<i64>> {
         .collect::<rusqlite::Result<_>>()?)
 }
 
-/// 改成已存在的名稱時，合併兩個標籤。
-async fn rename_tag(State(app): Ctx, Path(id): Path<i64>, Json(b): Json<Name>) -> Reply {
+#[derive(Deserialize)]
+struct TagName {
+    name: String,
+    #[serde(default)]
+    merge: bool,
+}
+
+/// 改成已存在的名稱時會合併兩個標籤。合併後無法分開，所以要明確帶上 `merge`，否則回應 409。
+async fn rename_tag(State(app): Ctx, Path(id): Path<i64>, Json(b): Json<TagName>) -> Reply {
     blocking(&app, move |a| {
         a.db.write(|c| {
-            let name = b.clean()?;
+            let name = clean_name(&b.name)?;
             exists(c, "tags", id)?;
             let used = tagged(c, id)?;
             let other: Option<i64> =
                 c.query_row("SELECT id FROM tags WHERE name = ?1 AND id <> ?2", params![name, id], |r| r.get(0)).optional()?;
             match other {
+                Some(_) if !b.merge => {
+                    return Err(UserError(StatusCode::CONFLICT, format!("「{name}」已經存在")).into());
+                }
                 Some(o) => {
                     c.execute("INSERT OR IGNORE INTO asset_tags SELECT asset_id, ?2 FROM asset_tags WHERE tag_id = ?1", params![id, o])?;
                     c.execute("DELETE FROM tags WHERE id = ?1", [id])?;

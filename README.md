@@ -1,6 +1,10 @@
+<img src="brand/icon.svg" alt="" width="72">
+
 # 素材庫
 
 在自己的電腦上瀏覽、搜尋與整理圖片、影片、音訊、設計檔、字型與 3D 檔。檔案留在原資料夾，程式只建立索引，**不會搬移、改名或刪除原始檔案**。
+
+![素材庫主畫面：左側是資料夾、收藏集與標籤，中間是縮圖牆，右側是詳細資料](docs/images/main.webp)
 
 - 縮圖牆、大圖檢視、影音播放
 - 標籤、收藏集、評分、備註、作者、來源網址與授權資訊
@@ -15,6 +19,8 @@
 需要 Windows 10 或 11（含 WebView2）、Rust 1.99、Node.js 24，以及在 `PATH` 裡的 ffmpeg。這是開發時使用的版本，較舊的沒有測過。沒有 ffmpeg 也能執行，但影片、音訊與部分圖片不會有預覽。
 
 ```powershell
+git clone https://github.com/tenghongzou/asset-library.git
+cd asset-library
 .\scripts\deploy.ps1             # 建置、測試、安裝、登入時自動啟動
 .\scripts\deploy.ps1 -Rollback   # 退回前一版
 .\scripts\deploy.ps1 -Uninstall  # 停止並取消自動啟動，保留資料
@@ -30,6 +36,10 @@
 - 把資料夾拖進視窗，加入為來源
 - `Ctrl+Alt+A` 叫出或收起視窗
 - 按 X 只會縮到系統匣並繼續監看資料夾，要從系統匣圖示的選單才會結束
+
+![多選三張照片後的右鍵選單，上方列出目前的篩選條件](docs/images/organize.webp)
+
+在素材、資料夾、收藏集或標籤上按右鍵可以看到更多操作。工具列的鍵盤圖示會列出所有快速鍵，常用的有：空白鍵放大檢視、`1`–`5` 評分、`Ctrl+F` 搜尋。整批評分後可以按「復原」。桌面版可用 `Ctrl` 加滾輪縮放介面。
 
 ### 支援格式
 
@@ -74,15 +84,26 @@
 
 ## 架構
 
-```
-asset-library-desktop.exe
-├─ 視窗（WebView2）── Svelte 介面 ─┐
-├─ 系統匣、快速鍵、拖出檔案、選資料夾   │ HTTP（只綁 127.0.0.1）
-└─ 後端 ◄──────────────────────────┘
-   ├─ API ───────── 查詢、標籤、收藏集、原檔與預覽
-   ├─ 監看與掃描 ─── 找出新增、變更、遺失的檔案
-   ├─ 背景處理 ──── 內容指紋、縮圖、中繼資料（ffmpeg）
-   └─ SQLite ────── 所有紀錄與待辦清單
+```mermaid
+flowchart LR
+    files[("素材資料夾<br/>本機、外接硬碟、網路磁碟")]
+    apps["其他程式"]
+    subgraph app["asset-library-desktop.exe"]
+        shell["桌面外殼（Tauri）<br/>視窗、系統匣、快速鍵、拖放"]
+        ui["介面（Svelte）"]
+        api["API（axum）<br/>只綁 127.0.0.1"]
+        scan["監看與掃描"]
+        work["背景處理<br/>指紋、縮圖、中繼資料"]
+        db[("SQLite<br/>紀錄與待辦清單")]
+        cache[("縮圖快取")]
+    end
+    files -->|只讀取| scan --> db
+    files -->|只讀取| work
+    db <--> work --> cache
+    work -.-> ff["ffmpeg"]
+    shell --- ui <-->|HTTP| api <--> db
+    cache --> api
+    shell -->|拖出，固定複製| apps
 ```
 
 | 位置 | 內容 |
@@ -91,6 +112,7 @@ asset-library-desktop.exe
 | `src/media/` | 各類格式的縮圖與中繼資料 |
 | `desktop/` | 桌面版外殼（Tauri） |
 | `web/` | 前端，建置後內嵌進執行檔 |
+| `brand/` | App 圖示的原始檔（SVG） |
 | `migrations/` | 資料表 |
 | `tests/e2e.py` | 端到端測試 |
 | `docs/adr/` | 架構決策紀錄 |
@@ -109,6 +131,12 @@ asset-library-desktop.exe
 - RAW、PSD 與 AI 的預覽只用自製的測試檔驗證過，沒有用相機或 Adobe 軟體產生的檔案測試。
 - 沒有重複檔清理。超過 32 MB 的檔案指紋是取樣計算的，不能單憑指紋刪除檔案。
 
+## 授權
+
+本專案採用 [GNU AGPL-3.0](LICENSE)（`AGPL-3.0-only`）。你可以自由使用、修改與散布；散布修改版，或透過網路提供修改版給他人使用時，必須以相同授權提供完整原始碼。
+
+介面圖示使用 [Lucide](https://lucide.dev)（ISC 授權），授權文字在 `web/public/licenses.txt`，並隨程式提供。
+
 ## 開發
 
 ```powershell
@@ -122,5 +150,6 @@ cargo build --release; python tests\e2e.py   # 端到端測試（需要 ffmpeg�
 
 執行前先從系統匣結束已安裝的版本，否則連接埠會衝突；或加上 `--port` 與 `--data-dir` 另開一份。
 
+- **App 圖示**：改 `brand/*.svg` 後執行 `cargo run --example icons`，產物要一起提交。小圖示加在 `web/src/Icon.svelte`。
 - **資料表變更**：新增 `migrations/000N_*.sql` 並加進 `src/db.rs` 的 `MIGRATIONS`，不要改既有檔案。
 - **重大設計變更**：新增一份 ADR，並把被取代的那份標成 Superseded。

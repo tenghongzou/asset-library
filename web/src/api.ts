@@ -66,6 +66,12 @@ export interface Batch {
   license_expires?: string
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   let res: Response
   try {
@@ -80,7 +86,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
     throw new Error('連不上素材庫服務，請確認程式仍在執行')
   }
   const data = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(data?.error ?? `請求失敗（${res.status}）`)
+  if (!res.ok) throw new ApiError(data?.error ?? `請求失敗（${res.status}）`, res.status)
   return data as T
 }
 

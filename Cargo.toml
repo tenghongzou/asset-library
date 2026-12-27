@@ -5,6 +5,10 @@ members = ["desktop"]
 name = "asset-library"
 version = "0.1.0"
 edition = "2024"
+description = "本機素材庫：索引、搜尋與整理圖片、影片、音訊、設計檔、字型與 3D 檔"
+license = "AGPL-3.0-only"
+repository = "https://github.com/tenghongzou/asset-library"
+publish = false
 
 [dependencies]
 ab_glyph = "0.2.33"

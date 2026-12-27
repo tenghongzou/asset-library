@@ -3,6 +3,9 @@ name = "asset-library-desktop"
 version = "0.1.0"
 edition = "2024"
 description = "素材庫桌面版"
+license = "AGPL-3.0-only"
+repository = "https://github.com/tenghongzou/asset-library"
+publish = false
 
 [build-dependencies]
 tauri-build = "2.8.1"

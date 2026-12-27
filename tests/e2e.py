@@ -69,6 +69,13 @@ t('類型篩選',lst(kind='audio')['total']==2)
 ID=by['IMG_2.jpg']['id']
 t('加標籤評分備註',call('/api/assets/batch','POST',{'ids':[ID],'add_tags':['夏天','測試'],'rating':4,'note':'封面候選'})[0]==200)
 t('搜尋標籤與備註',lst(q='夏天')['total']==1 and lst(q='候選')['total']==1 and lst(rating=4)['total']==1)
+r=call('/api/assets/batch','POST',{'ids':[ID],'rating':2})[1]; t('評分回傳舊值可復原',r['ratings_before']=={'4':[ID]},r); call('/api/assets/batch','POST',{'ids':[ID],'rating':4})
+o=by['IMG_10.png']['id']; call('/api/assets/batch','POST',{'ids':[o],'add_tags':['夏日','測試']})
+t('選取項目的標籤與數量',{x['name']:x['count'] for x in call('/api/assets/tags','POST',{'ids':[ID,o]})[1]}=={'測試':2,'夏天':1,'夏日':1})
+T_={x['name']:x['id'] for x in call('/api/facets')[1]['tags']}
+t('標籤改成既有名稱要先確認',call(f"/api/tags/{T_['夏日']}",'PATCH',{'name':'夏天'})[0]==409 and lst(tags=T_['夏日'])['total']==1)
+t('同意後合併標籤',call(f"/api/tags/{T_['夏日']}",'PATCH',{'name':'夏天','merge':True})[0]==200 and lst(tags=T_['夏天'])['total']==2)
+call('/api/assets/batch','POST',{'ids':[o],'remove_tags':[T_['夏天'],T_['測試']]})
 c=call('/api/collections','POST',{'name':'專案甲'})[1]['id']; call('/api/assets/batch','POST',{'ids':[ID],'add_to':c})
 t('收藏集',lst(collection=c)['total']==1)
 t('同名收藏集被拒',call('/api/collections','POST',{'name':'專案甲'})[0]==400)

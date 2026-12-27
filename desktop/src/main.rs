@@ -7,9 +7,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use asset_library::{api, config, server};
 use clap::Parser;
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
@@ -117,12 +118,23 @@ fn start_server(cfg: config::Config) -> Result<Arc<server::App>> {
     rx.recv().context("後端服務沒有啟動")?
 }
 
+/// 系統匣圖示依螢幕縮放比例選用，各尺寸有自己的畫法，不靠系統縮小。
+fn tray_icon(app: &AppHandle) -> Result<Image<'static>> {
+    let scale = app.primary_monitor()?.map_or(1.0, |m| m.scale_factor());
+    Ok(Image::from_bytes(match (16.0 * scale) as u32 {
+        0..=16 => include_bytes!("../icons/tray-16.png"),
+        17..=20 => include_bytes!("../icons/tray-20.png"),
+        21..=24 => include_bytes!("../icons/tray-24.png"),
+        _ => include_bytes!("../icons/tray-32.png"),
+    })?)
+}
+
 fn tray(app: &AppHandle, port: u16) -> Result<()> {
     let open = MenuItem::with_id(app, "open", "開啟素材庫", true, None::<&str>)?;
     let browser = MenuItem::with_id(app, "browser", "用瀏覽器開啟", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "結束", true, None::<&str>)?;
     TrayIconBuilder::with_id("main")
-        .icon(app.default_window_icon().cloned().ok_or_else(|| anyhow!("缺少圖示"))?)
+        .icon(tray_icon(app)?)
         .tooltip("素材庫")
         .menu(&Menu::with_items(app, &[&open, &browser, &quit])?)
         .show_menu_on_left_click(false)
@@ -202,6 +214,7 @@ fn open_window(app: &AppHandle) -> Result<()> {
         .inner_size(1360.0, 860.0)
         .min_inner_size(820.0, 520.0)
         .background_color(tauri::window::Color(29, 31, 33, 255))
+        .zoom_hotkeys_enabled(true) // Ctrl 加減號或滾輪縮放介面
         .visible(false) // 載入完成才顯示，避免閃白
         .on_page_load(|w, p| {
             if p.event() == PageLoadEvent::Finished {
