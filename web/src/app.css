@@ -1,0 +1,64 @@
+/* 看圖用的工具：底色保持中性灰，避免影響對素材顏色的判斷 */
+:root {
+  --bg: #1d1f21;
+  --panel: #25272a;
+  --raised: #303337;
+  --line: #3b3f44;
+  --text: #e9e9e7;
+  --muted: #a3a7ab;
+  --accent: #e5a14b;
+  --accent-ink: #20160a;
+  --danger: #f0857a;
+  --check: #2b2e31;
+  font: 14px/1.5 'Segoe UI', 'Microsoft JhengHei UI', 'Noto Sans TC', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #e9eae9;
+    --panel: #f6f6f5;
+    --raised: #ffffff;
+    --line: #cfd1d0;
+    --text: #222426;
+    --muted: #5d6266;
+    --accent: #a45f0b;
+    --accent-ink: #ffffff;
+    --danger: #b3362a;
+    --check: #dcdddc;
+  }
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+button:disabled { cursor: default; opacity: 0.5; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type='text'], input[type='search'], input[type='date'], input[type='url'], textarea, select {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 8px;
+  width: 100%;
+  min-width: 0;
+}
+textarea { resize: vertical; min-height: 64px; }
+::placeholder { color: var(--muted); opacity: 1; }
+h2 { font-size: 13px; font-weight: 600; margin: 0; }
+.btn {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 12px;
+  background: var(--raised);
+  text-align: center;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.icon { width: 26px; height: 26px; border-radius: 5px; display: inline-grid; place-items: center; color: var(--muted); flex: none; }
+.icon:hover { background: var(--raised); color: var(--text); }
+.icon svg { width: 16px; height: 16px; }
+.muted { color: var(--muted); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }

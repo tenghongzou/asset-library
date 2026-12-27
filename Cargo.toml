@@ -1,0 +1,51 @@
+[workspace]
+members = ["desktop"]
+
+[package]
+name = "asset-library"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ab_glyph = "0.2.33"
+anyhow = "1.0.105"
+axum = "0.8.9"
+base64 = "0.23.1"
+blake3 = "1.8.9"
+chrono = "0.4.46"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+image = "0.25.10"
+kamadak-exif = "0.6.2"
+mime_guess = "2.0.5"
+notify = "9.0.1"
+opener = { version = "0.9.0", features = ["reveal"] }
+resvg = "0.51.0"
+rusqlite = { version = "0.44.0", features = ["bundled", "backup"] }
+rust-embed = "8.14.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "signal", "net", "sync", "time"] }
+tower = { version = "0.5.3", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["fs"] }
+tracing = "0.1.45"
+tracing-appender = "0.2.6"
+tracing-subscriber = { version = "0.3.24", features = ["chrono", "env-filter"] }
+unicode-normalization = "0.1.26"
+webp = "0.3.1"
+
+[target."cfg(windows)".dependencies]
+windows = { version = "0.101.0", features = ["Data_Pdf", "Storage", "Storage_Streams", "Foundation", "Win32_System_Threading", "Win32_System_Ioctl", "Win32_System_IO", "Win32_Storage_FileSystem", "Win32_Foundation", "Win32_Security"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[[bin]]
+name = "asset-library"
+path = "src/main.rs"
+
+# 影像解碼在 debug 模式下慢到無法使用
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
