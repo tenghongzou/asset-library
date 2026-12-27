@@ -14,9 +14,17 @@
 
 以 Rust（axum）、SQLite、Svelte 與 Tauri 2 寫成，安裝後是單一執行檔。為什麼這樣設計，見[架構決策紀錄](docs/adr/README.md)。
 
-## 安裝
+## 下載
 
-需要 Windows 10 或 11（含 WebView2）、Rust 1.99、Node.js 24，以及在 `PATH` 裡的 ffmpeg。這是開發時使用的版本，較舊的沒有測過。沒有 ffmpeg 也能執行，但影片、音訊與部分圖片不會有預覽。
+到 [Releases](https://github.com/tenghongzou/asset-library/releases/latest) 下載 `asset-library-<版本>-windows-x64.zip`，解壓縮後執行 `asset-library-desktop.exe`，不需要安裝。
+
+- 需要 Windows 10 或 11（64 位元）與 WebView2，Windows 11 已內建。
+- 影片、音訊與部分圖片的預覽需要 [ffmpeg](https://ffmpeg.org)，可以用 `winget install Gyan.FFmpeg` 安裝。沒有它也能執行。
+- 執行檔沒有程式碼簽章，第一次執行時 Windows 可能會跳出警告。可以用 `.sha256` 檔核對下載內容，或自行建置。
+
+## 自行建置與安裝
+
+需要 Rust 1.99、Node.js 24，以及在 `PATH` 裡的 ffmpeg（測試會用到）。這是開發時使用的版本，較舊的沒有測過。
 
 ```powershell
 git clone https://github.com/tenghongzou/asset-library.git
@@ -145,6 +153,8 @@ cd web; npm run dev                          # 前端開發伺服器（/api 轉�
 cargo test                                   # 單元測試
 cargo build --release; python tests\e2e.py   # 端到端測試（需要 ffmpeg，使用暫存資料）
 ```
+
+要產生發行用的壓縮檔，執行 `.\scripts\package.ps1`（需要 Python），結果在 `dist\`。
 
 執行前先從系統匣結束已安裝的版本，否則連接埠會衝突；或加上 `--port` 與 `--data-dir` 另開一份。
 

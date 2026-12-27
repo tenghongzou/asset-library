@@ -28,7 +28,9 @@ x=len(o); o+=b'xref\n0 5\n0000000000 65535 f \n'+b''.join(b'%010d 00000 n \n'%k 
 open(d+'/設計/型錄.pdf','wb').write(o); open(d+'/設計/圖示.ai','wb').write(o)
 
 exe=os.path.join(os.path.dirname(__file__),'..','target','release','asset-library')
-srv=subprocess.Popen([exe,'--data-dir',T+'/data','--port',str(PORT)],stderr=subprocess.DEVNULL)
+# 設定 E2E_EXE 可改測桌面版或發行檔（桌面版會加上 --hidden，不開視窗）
+exe=os.environ.get('E2E_EXE',exe); extra=['--hidden'] if 'desktop' in os.path.basename(exe) else []
+srv=subprocess.Popen([exe,*extra,'--data-dir',T+'/data','--port',str(PORT)],stderr=subprocess.DEVNULL)
 def stop(): srv.kill(); srv.wait(); shutil.rmtree(T,ignore_errors=True)
 atexit.register(stop); time.sleep(2)
 def call(p,m='GET',b=None,h=None,raw=False):

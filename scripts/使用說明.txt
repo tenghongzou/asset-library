@@ -1,0 +1,14 @@
+﻿素材庫
+
+1. 把整個資料夾解壓縮到固定的位置，執行 asset-library-desktop.exe。
+2. 按「加入資料夾」，選擇放素材的資料夾。檔案會留在原位，不會被搬移或修改。
+3. 按 X 只會縮到系統匣。要結束，請在系統匣圖示上按右鍵，選「結束」。
+
+需要 Windows 10 或 11（64 位元）與 WebView2（Windows 11 已內建）。
+影片、音訊與部分圖片要有預覽，請另外安裝 ffmpeg 並加入 PATH，例如：winget install Gyan.FFmpeg
+
+索引與標籤存在 %LOCALAPPDATA%\asset-library。更新時先結束程式，再換掉執行檔即可。
+移除時刪除本資料夾；若也不要索引與標籤，再刪除上述資料夾。
+
+原始碼與說明：https://github.com/tenghongzou/asset-library
+授權：GNU AGPL-3.0，全文見 LICENSE。第三方套件的授權見 THIRD-PARTY-LICENSES.txt。
