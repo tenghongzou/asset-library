@@ -85,25 +85,23 @@ cd asset-library
 ## 架構
 
 ```mermaid
-flowchart LR
-    files[("素材資料夾<br/>本機、外接硬碟、網路磁碟")]
-    apps["其他程式"]
+flowchart TB
+    files[("素材資料夾")]
     subgraph app["asset-library-desktop.exe"]
-        shell["桌面外殼（Tauri）<br/>視窗、系統匣、快速鍵、拖放"]
-        ui["介面（Svelte）"]
-        api["API（axum）<br/>只綁 127.0.0.1"]
         scan["監看與掃描"]
-        work["背景處理<br/>指紋、縮圖、中繼資料"]
-        db[("SQLite<br/>紀錄與待辦清單")]
-        cache[("縮圖快取")]
+        work["背景處理：指紋、縮圖"]
+        db[("SQLite 與縮圖快取")]
+        api["API（只綁 127.0.0.1）"]
+        ui["視窗與介面（Tauri、Svelte）"]
     end
-    files -->|只讀取| scan --> db
+    other["其他程式"]
+    files -->|只讀取| scan
     files -->|只讀取| work
-    db <--> work --> cache
-    work -.-> ff["ffmpeg"]
-    shell --- ui <-->|HTTP| api <--> db
-    cache --> api
-    shell -->|拖出，固定複製| apps
+    scan --> db
+    work <--> db
+    db <--> api
+    api <-->|HTTP| ui
+    ui -->|拖出，固定複製| other
 ```
 
 | 位置 | 內容 |
